@@ -44,21 +44,58 @@ function make() {
 
 export default function Circuit() {
   const [tiles, setTiles] = useState<number[]>([]);
-  useEffect(() => setTiles(make()), []);
+  const [start, setStart] = useState(0);
+  const [time, setTime] = useState(0);
+  const [best, setBest] = useState(0);
   const on = powered(tiles);
   const won = on.size === N * N;
+
+  useEffect(() => {
+    setTiles(make());
+    setBest(Number(localStorage.getItem("circuit-best")) || 0);
+  }, []);
+
+  useEffect(() => {
+    if (!start || won) return;
+    const id = setInterval(() => setTime((Date.now() - start) / 1000), 100);
+    return () => clearInterval(id);
+  }, [start, won]);
+
+  function rotate(i: number) {
+    const next = tiles.map((v, j) => (j === i ? turn(v) : v));
+    const began = start || Date.now();
+    setTiles(next);
+    setStart(began);
+    if (powered(next).size === N * N) {
+      const t = (Date.now() - began) / 1000;
+      setTime(t);
+      if (!best || t < best) {
+        setBest(t);
+        localStorage.setItem("circuit-best", String(t));
+      }
+    }
+  }
+
+  function newPuzzle() {
+    setTiles(make());
+    setStart(0);
+    setTime(0);
+  }
 
   return (
     <main className="mx-auto max-w-sm p-4 text-center">
       <h1 className="text-3xl font-bold">Circuit</h1>
       <p className="my-3">Rotate the tiles to connect them all to the centre.</p>
+      <p className="mb-3 font-mono">
+        Time: {time.toFixed(1)} s | Best: {best ? `${best.toFixed(1)} s` : "none"}
+      </p>
       <div className="grid grid-cols-5 gap-1">
         {tiles.map((m, i) => (
           <button
             key={i}
             aria-label={`Tile ${i + 1}`}
             disabled={won}
-            onClick={() => setTiles(tiles.map((v, j) => (j === i ? turn(v) : v)))}
+            onClick={() => rotate(i)}
             className={`aspect-square rounded bg-zinc-800 ${on.has(i) ? "text-amber-400" : "text-zinc-500"}`}
           >
             <svg viewBox="0 0 40 40" stroke="currentColor" strokeWidth="6" fill="currentColor">
@@ -71,7 +108,7 @@ export default function Circuit() {
         ))}
       </div>
       <p className="my-3 font-bold">{won && "Solved!"}</p>
-      <button className="rounded border px-4 py-2" onClick={() => setTiles(make())}>
+      <button className="rounded border px-4 py-2" onClick={newPuzzle}>
         New puzzle
       </button>
     </main>
