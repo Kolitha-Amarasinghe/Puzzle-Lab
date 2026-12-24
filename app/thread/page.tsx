@@ -1,5 +1,5 @@
 "use client";
-import { PointerEvent, useEffect, useState } from "react";
+import { Shell, useGame } from "@/lib/game";
 
 const N = 6, TOTAL = N * N, MARKS = 9;
 type Puzzle = { sol: number[]; num: Record<number, number>; walls: Set<string> };
@@ -73,79 +73,40 @@ function make(): Puzzle {
 
 const centre = (c: number) => [(c % N) * 100 + 50, Math.floor(c / N) * 100 + 50];
 
+const fresh = () => ({ ...make(), path: [] as number[] });
+
 export default function Thread() {
-  const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
-  const [path, setPath] = useState<number[]>([]);
-  const [start, setStart] = useState(0);
-  const [time, setTime] = useState(0);
-  const [best, setBest] = useState(0);
-  const won = puzzle !== null && path.length === TOTAL && path[TOTAL - 1] === puzzle.sol[TOTAL - 1];
-
-  useEffect(() => {
-    setPuzzle(make());
-    setBest(Number(localStorage.getItem("thread-best")) || 0);
-  }, []);
-
-  useEffect(() => {
-    if (path.length && !start) setStart(Date.now());
-  }, [path, start]);
-
-  useEffect(() => {
-    if (!start || won) return;
-    const id = setInterval(() => setTime((Date.now() - start) / 1000), 100);
-    return () => clearInterval(id);
-  }, [start, won]);
-
-  useEffect(() => {
-    if (!won) return;
-    const t = (Date.now() - start) / 1000;
-    setTime(t);
-    if (!best || t < best) {
-      setBest(t);
-      localStorage.setItem("thread-best", String(t));
-    }
-  }, [won]);
-
-  if (!puzzle) return <p className="p-8 text-center">Making a puzzle…</p>;
-  const { num, walls } = puzzle;
+  const g = useGame("thread", fresh, (s) => s.path.length === TOTAL && s.path[TOTAL - 1] === s.sol[TOTAL - 1]);
+  if (!g.game) return <p className="p-8 text-center">Making a puzzle…</p>;
+  const game = g.game;
+  const { num, walls, path } = game;
 
   function move(e: PointerEvent<SVGSVGElement>) {
     const box = e.currentTarget.getBoundingClientRect();
     const x = Math.floor(((e.clientX - box.left) / box.width) * N);
     const y = Math.floor(((e.clientY - box.top) / box.height) * N);
-    if (won || x < 0 || y < 0 || x >= N || y >= N) return;
+    if (g.won || x < 0 || y < 0 || x >= N || y >= N) return;
     const c = y * N + x;
-    setPath((old) => {
-      if (!old.length) return num[c] === 1 ? [c] : old;
-      const i = old.indexOf(c);
-      if (i >= 0) return old.slice(0, i + 1);
-      const next = old.filter((v) => num[v]).length + 1;
-      const ok = open(old[old.length - 1], walls).includes(c) &&
-        (!num[c] || num[c] === next) && (num[c] !== MARKS || old.length === TOTAL - 1);
-      return ok ? [...old, c] : old;
-    });
-  }
-
-  function newPuzzle() {
-    setPuzzle(make());
-    setPath([]);
-    setStart(0);
-    setTime(0);
+    const i = path.indexOf(c);
+    let next = path;
+    if (!path.length) {
+      if (num[c] === 1) next = [c];
+    } else if (i >= 0) {
+      if (i < path.length - 1) next = path.slice(0, i + 1);
+    } else if (open(path[path.length - 1], walls).includes(c) &&
+      (!num[c] || num[c] === path.filter((v) => num[v]).length + 1) &&
+      (num[c] !== MARKS || path.length === TOTAL - 1)) {
+      next = [...path, c];
+    }
+    if (next !== path) g.play({ ...game, path: next });
   }
 
   return (
-    <main className="mx-auto max-w-sm p-4 text-center">
-      <h1 className="text-3xl font-bold">Thread</h1>
-      <p className="my-3">Drag from 1. Visit the numbers in order and fill every square.</p>
-      <p className="mb-3 font-mono">
-        Time: {time.toFixed(1)} s | Best: {best ? `${best.toFixed(1)} s` : "none"}
-      </p>
-      <svg
-        viewBox={`0 0 ${N * 100} ${N * 100}`}
+    <Shell {...g} title="Thread" help="Drag from 1, in order, and fill every square.">
+      <svg viewBox={`0 0 ${N * 100} ${N * 100}`}
         className="w-full touch-none select-none rounded-xl border border-zinc-500"
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); move(e); }}
-        onPointerMove={(e) => e.buttons && move(e)}
-      >
+        onPointerMove={(e) => e.buttons && move(e)}>
         {Array.from({ length: N - 1 }, (_, i) => (
           <path key={i} d={`M${(i + 1) * 100} 0V${N * 100}M0 ${(i + 1) * 100}H${N * 100}`} stroke="gray" strokeOpacity="0.4" strokeWidth="2" />
         ))}
@@ -166,9 +127,9 @@ export default function Thread() {
           );
         })}
       </svg>
-      <p className="my-3 font-bold">{won && "Solved!"}</p>
-      <button className="mr-2 rounded border px-4 py-2" onClick={() => setPath([])}>Clear</button>
-      <button className="rounded border px-4 py-2" onClick={newPuzzle}>New puzzle</button>
-    </main>
+      <button className="mt-3 rounded border px-4 py-2" onClick={() => g.play({ ...game, path: [] })}>
+        Clear path
+      </button>
+    </Shell>
   );
 }

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Shell, useGame } from "@/lib/game";
 
 const N = 5;
 const CELLS = Array.from({ length: N * N }, (_, i) => i);
@@ -24,48 +24,12 @@ function make(): Puzzle {
   return solved(p, CELLS.map(() => true)) ? make() : p;
 }
 
+const fresh = () => ({ puzzle: make(), on: CELLS.map(() => true) });
+
 export default function Balance() {
-  const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
-  const [on, setOn] = useState<boolean[]>(CELLS.map(() => true));
-  const [start, setStart] = useState(0);
-  const [time, setTime] = useState(0);
-  const [best, setBest] = useState(0);
-  const won = puzzle !== null && solved(puzzle, on);
-
-  useEffect(() => {
-    setPuzzle(make());
-    setBest(Number(localStorage.getItem("balance-best")) || 0);
-  }, []);
-
-  useEffect(() => {
-    if (!start || won) return;
-    const id = setInterval(() => setTime((Date.now() - start) / 1000), 100);
-    return () => clearInterval(id);
-  }, [start, won]);
-
-  if (!puzzle) return null;
-
-  function tap(i: number) {
-    const next = on.map((v, j) => (j === i ? !v : v));
-    const began = start || Date.now();
-    setOn(next);
-    setStart(began);
-    if (solved(puzzle!, next)) {
-      const t = (Date.now() - began) / 1000;
-      setTime(t);
-      if (!best || t < best) {
-        setBest(t);
-        localStorage.setItem("balance-best", String(t));
-      }
-    }
-  }
-
-  function newPuzzle() {
-    setPuzzle(make());
-    setOn(CELLS.map(() => true));
-    setStart(0);
-    setTime(0);
-  }
+  const g = useGame("balance", fresh, (s) => solved(s.puzzle, s.on));
+  if (!g.game) return null;
+  const { puzzle, on } = g.game;
 
   const target = (key: string, goal: number, now: number) => (
     <div key={key} className="flex items-center justify-center font-bold text-amber-500">
@@ -74,24 +38,15 @@ export default function Balance() {
   );
 
   return (
-    <main className="mx-auto max-w-sm p-4 text-center">
-      <h1 className="text-3xl font-bold">Balance</h1>
-      <p className="my-3">Switch off numbers so each row and column adds up to its orange total.</p>
-      <p className="mb-3 font-mono">
-        Time: {time.toFixed(1)} s | Best: {best ? `${best.toFixed(1)} s` : "none"}
-      </p>
+    <Shell {...g} title="Balance" help="Switch off numbers to match each row and column total.">
       <div className="grid grid-cols-6 gap-1">
         {LINES.flatMap((r) => [
           ...LINES.map((c) => {
             const i = r * N + c;
             return (
-              <button
-                key={i}
-                aria-pressed={on[i]}
-                disabled={won}
-                onClick={() => tap(i)}
-                className={`aspect-square rounded border border-zinc-500 text-lg ${on[i] ? "" : "opacity-30 line-through"}`}
-              >
+              <button key={i} disabled={g.won} aria-pressed={on[i]}
+                onClick={() => g.play({ puzzle, on: on.map((v, j) => (j === i ? !v : v)) })}
+                className={`aspect-square rounded border border-zinc-500 text-lg ${on[i] ? "" : "opacity-30 line-through"}`}>
                 {puzzle.values[i]}
               </button>
             );
@@ -100,10 +55,6 @@ export default function Balance() {
         ])}
         {LINES.map((c) => target(`c${c}`, puzzle.cols[c], sum(puzzle.values, on, inCol(c))))}
       </div>
-      <p className="my-3 font-bold">{won && "Solved!"}</p>
-      <button className="rounded border px-4 py-2" onClick={newPuzzle}>
-        New puzzle
-      </button>
-    </main>
+    </Shell>
   );
 }
