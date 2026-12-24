@@ -4,6 +4,7 @@ const puzzles = [
   { href: "/circuit", name: "Circuit", text: "Rotate the wires to power every tile." },
   { href: "/ripple", name: "Ripple", text: "Tap tiles until the whole board turns white." },
   { href: "/balance", name: "Balance", text: "Switch off numbers to hit every total." },
+  { href: "/thread", name: "Thread", text: "Draw one path through every square." },
 ];
 
 export default function Home() {
@@ -11,7 +12,7 @@ export default function Home() {
     <main className="mx-auto max-w-3xl p-6 text-center">
       <h1 className="mt-8 text-5xl font-bold">Puzzle Lab</h1>
       <p className="mt-3 text-zinc-500">Pick a puzzle and beat your best time.</p>
-      <div className="mt-10 grid gap-4 sm:grid-cols-3">
+      <div className="mt-10 grid gap-4 sm:grid-cols-2">
         {puzzles.map((p) => (
           <Link
             key={p.href}
