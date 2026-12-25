@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import type { PointerEvent } from "react";
 import { Shell, useGame } from "@/lib/game";
 
@@ -78,9 +79,35 @@ const fresh = () => ({ ...make(), path: [] as number[] });
 
 export default function Thread() {
   const g = useGame("thread", fresh, (s) => s.path.length === TOTAL && s.path[TOTAL - 1] === s.sol[TOTAL - 1]);
+  const [hint, setHint] = useState<{ at: string; text: string; cell: number } | null>(null);
   if (!g.game) return <p className="p-8 text-center">Making a puzzle…</p>;
   const game = g.game;
   const { num, walls, path } = game;
+    const at = path.join() + [...walls].join();
+  const shown = hint?.at === at ? hint : null;
+
+  function explain() {
+    const { sol } = game;
+    if (!path.length) return setHint({ at, cell: sol[0], text: "Start on number 1." });
+
+    let k = 0;
+    while (k < path.length && path[k] === sol[k]) k++;
+    if (k < path.length)
+      return setHint({ at, cell: sol[k - 1], text: "Your line goes wrong here. Drag back to the ringed square." });
+
+    const head = path[k - 1], cell = sol[k];
+    const wanted = path.filter((v) => num[v]).length + 1;
+    const legal = open(head, walls).filter((c) => !path.includes(c) &&
+      (!num[c] || num[c] === wanted) && (num[c] !== MARKS || path.length === TOTAL - 1));
+    const way = cell - head === 1 ? "right" : head - cell === 1 ? "left" : cell > head ? "down" : "up";
+
+    let reason = "searching ahead, the other choices can't complete the puzzle.";
+    if (legal.length === 1) reason = "it's the only legal move.";
+    else if (cell !== sol[TOTAL - 1] && open(cell, walls).filter((c) => !path.includes(c)).length === 1)
+      reason = "if you skip that square now, it becomes a dead end.";
+
+    setHint({ at, cell, text: `Go ${way}: ${reason}` });
+  }
 
   function move(e: PointerEvent<SVGSVGElement>) {
     const box = e.currentTarget.getBoundingClientRect();
@@ -137,7 +164,15 @@ export default function Thread() {
             </g>
           );
         })}
+        {shown && (
+          <circle cx={centre(shown.cell)[0]} cy={centre(shown.cell)[1]} r="44"
+          fill="none" stroke="#f59e0b" strokeWidth="8" />
+        )}
       </svg>
+      {!g.day && !g.won && (
+        <button className="mt-3 mr-2 rounded-full border px-4 py-2" onClick={explain}>💡 Hint</button>
+      )}
+      {shown && <p className="mt-2 text-amber-500">{shown.text}</p>}
       <button className="mt-3 rounded-full border px-4 py-2" onClick={() => g.play({ ...game, path: [] })}>
         Clear path
       </button>
