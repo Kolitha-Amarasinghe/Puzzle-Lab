@@ -30,7 +30,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Link href="/" className="font-semibold hover:text-amber-500">
             ← Puzzle Lab
           </Link>
-          <AuthButton />
+          <div className="flex items-center gap-3">
+            <Link href="/profile" className="hover:text-amber-500">Profile</Link>
+            <AuthButton />
+          </div>
         </header>
         {children}
       </body>
