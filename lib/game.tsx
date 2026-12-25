@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
 import Leaderboard from "./leaderboard";
+import { getSupabase } from "./supabase";
 
 const today = () => new Date().toISOString().slice(0, 10); // UTC date
 
@@ -65,6 +66,23 @@ type ShellProps = ReturnType<typeof useGame<any>> & { title: string; help: strin
 export function Shell({ title, help, day, time, record, won, load, children }: ShellProps) {
   const [copied, setCopied] = useState(false);
 
+  const [played, setPlayed] = useState(false);
+
+  useEffect(() => {
+    setPlayed(false);
+    if (!day) return;
+    (async () => {
+      const supabase = getSupabase();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+      const { data } = await supabase.from("scores").select("seconds")
+        .eq("user_id", session.user.id).eq("game", title.toLowerCase()).eq("day", day);
+      setPlayed(!!data?.length);
+    })();
+  }, [day, title]);
+
+  const locked = day !== "" && !won && (record > 0 || played);
+
   async function share() {
     const text = `${title} ${day || "practice"}: solved in ${time.toFixed(1)} s\n${location.href}`;
     await navigator.clipboard.writeText(text);
@@ -80,7 +98,13 @@ export function Shell({ title, help, day, time, record, won, load, children }: S
         <span>⏱ {time.toFixed(1)} s</span>
         <span>🏆 {record ? `${record.toFixed(1)} s` : "—"}</span>
       </div>
-      <div className="board">{children}</div>
+      {locked ? (
+        <p className="rounded-xl border border-amber-500 p-6">
+          ✅ You&apos;ve solved today&apos;s puzzle. Come back after 5:30 AM Sri Lanka time, or try Practice.
+        </p>
+        ) : (
+        <div className="board">{children}</div>
+      )}
       {won && (
         <div className="pop mt-4 rounded-xl border border-amber-500 p-4">
           <p className="text-2xl font-bold">🎉 Solved!</p>
