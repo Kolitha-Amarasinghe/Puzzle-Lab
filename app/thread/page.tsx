@@ -1,4 +1,5 @@
 "use client";
+import type { PointerEvent } from "react";
 import { Shell, useGame } from "@/lib/game";
 
 const N = 6, TOTAL = N * N, MARKS = 9;
