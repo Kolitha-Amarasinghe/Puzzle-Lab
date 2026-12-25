@@ -37,3 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     </html>
   );
 }
+<span className="flex items-center gap-2">
+  <img src="/icon.svg" alt="" width={28} height={28} />
+  Puzzle Lab
+</span>

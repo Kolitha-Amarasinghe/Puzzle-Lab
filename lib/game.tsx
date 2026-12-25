@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useState } from "react";
+import Leaderboard from "./leaderboard";
 
 const today = () => new Date().toISOString().slice(0, 10); // UTC date
 
@@ -76,6 +77,7 @@ export function Shell({ title, help, day, time, record, won, load, children }: S
         Today&apos;s puzzle
       </button>
       <button className="rounded border px-4 py-2" onClick={() => load("")}>Practice</button>
+      <Leaderboard game={title.toLowerCase()} day={day} time={time} won={won} />
     </main>
   );
 }
