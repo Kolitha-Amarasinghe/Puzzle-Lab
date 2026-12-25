@@ -37,3 +37,13 @@ button, main a {
 }
 button:active:not(:disabled), main a:active { transform: scale(.94); }
 button:disabled { cursor: default; }
+
+.board { -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; }
+.board button { transition: transform .12s, background-color .25s, color .25s, opacity .2s; }
+.board button:hover:not(:disabled) { transform: none; box-shadow: none; filter: brightness(1.15); }
+.board button:active:not(:disabled) { transform: scale(.92); }
+.spin { animation: spin .18s ease-out; }
+@keyframes spin { from { transform: rotate(-90deg); } }
+.pop { animation: pop .25s ease-out; }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .spin, .pop { animation: none; } }

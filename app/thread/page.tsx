@@ -87,19 +87,29 @@ export default function Thread() {
     const x = Math.floor(((e.clientX - box.left) / box.width) * N);
     const y = Math.floor(((e.clientY - box.top) / box.height) * N);
     if (g.won || x < 0 || y < 0 || x >= N || y >= N) return;
-    const c = y * N + x;
-    const i = path.indexOf(c);
+    const target = y * N + x;
     let next = path;
-    if (!path.length) {
-      if (num[c] === 1) next = [c];
-    } else if (i >= 0) {
-      if (i < path.length - 1) next = path.slice(0, i + 1);
-    } else if (open(path[path.length - 1], walls).includes(c) &&
-      (!num[c] || num[c] === path.filter((v) => num[v]).length + 1) &&
-      (num[c] !== MARKS || path.length === TOTAL - 1)) {
-      next = [...path, c];
+    for (let tries = 0; tries < N; tries++) {
+      let c = target;
+      const head = next[next.length - 1];
+      // if the finger jumped along a row or column, fill one square at a time
+      if (head !== undefined && !next.includes(target)) {
+        if (Math.floor(head / N) === y) c = head + Math.sign(target - head);
+        else if (head % N === x) c = head + Math.sign(target - head) * N;
+      }
+      const i = next.indexOf(c);
+      if (!next.length) {
+        if (num[c] === 1) next = [c];
+      } else if (i >= 0) {
+        next = next.slice(0, i + 1);
+      } else if (open(next[next.length - 1], walls).includes(c) &&
+        (!num[c] || num[c] === next.filter((v) => num[v]).length + 1) &&
+        (num[c] !== MARKS || next.length === TOTAL - 1)) {
+        next = [...next, c];
+      }
+      if (c === target) break;
     }
-    if (next !== path) g.play({ ...game, path: next });
+    if (next.join() !== path.join()) g.play({ ...game, path: next });
   }
 
   return (
@@ -128,7 +138,7 @@ export default function Thread() {
           );
         })}
       </svg>
-      <button className="mt-3 rounded border px-4 py-2" onClick={() => g.play({ ...game, path: [] })}>
+      <button className="mt-3 rounded-full border px-4 py-2" onClick={() => g.play({ ...game, path: [] })}>
         Clear path
       </button>
     </Shell>

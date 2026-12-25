@@ -63,20 +63,41 @@ export function useGame<T>(name: string, make: () => T, solved: (g: T) => boolea
 type ShellProps = ReturnType<typeof useGame<any>> & { title: string; help: string; children: ReactNode };
 
 export function Shell({ title, help, day, time, record, won, load, children }: ShellProps) {
+  const [copied, setCopied] = useState(false);
+
+  async function share() {
+    const text = `${title} ${day || "practice"}: solved in ${time.toFixed(1)} s\n${location.href}`;
+    await navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
   return (
     <main className="mx-auto max-w-sm p-4 text-center">
       <h1 className="text-3xl font-bold">{title}</h1>
-      <p className="my-2">{help}</p>
-      <p>{day ? `Daily puzzle: ${day}` : "Practice puzzle"}</p>
-      <p className="mb-3 font-mono">
-        Time: {time.toFixed(1)} s | {day ? "Today" : "Best"}: {record ? `${record.toFixed(1)} s` : "none"}
-      </p>
-      {children}
-      <p className="my-3 font-bold">{won && "Solved!"}</p>
-      <button className="mr-2 rounded border px-4 py-2" onClick={() => load(new Date().toISOString().slice(0, 10))}>
+      <p className="text-sm text-zinc-500">{day ? `Daily puzzle · ${day}` : "Practice"}</p>
+      <div className="my-3 flex justify-between rounded-full border border-zinc-500/40 px-4 py-2 font-mono">
+        <span>⏱ {time.toFixed(1)} s</span>
+        <span>🏆 {record ? `${record.toFixed(1)} s` : "—"}</span>
+      </div>
+      <div className="board">{children}</div>
+      {won && (
+        <div className="pop mt-4 rounded-xl border border-amber-500 p-4">
+          <p className="text-2xl font-bold">🎉 Solved!</p>
+          <p className="mb-3">Your time: {time.toFixed(1)} s</p>
+          <button className="rounded-full bg-amber-500 px-6 py-2 font-semibold text-black" onClick={share}>
+            {copied ? "Copied!" : "Share result"}
+          </button>
+        </div>
+      )}
+      <details className="my-4 text-left">
+        <summary className="cursor-pointer font-semibold">How to play</summary>
+        <p className="mt-2">{help}</p>
+      </details>
+      <button className="mr-2 rounded-full border px-4 py-2" onClick={() => load(new Date().toISOString().slice(0, 10))}>
         Today&apos;s puzzle
       </button>
-      <button className="rounded border px-4 py-2" onClick={() => load("")}>Practice</button>
+      <button className="rounded-full border px-4 py-2" onClick={() => load("")}>Practice</button>
       <Leaderboard game={title.toLowerCase()} day={day} time={time} won={won} />
     </main>
   );

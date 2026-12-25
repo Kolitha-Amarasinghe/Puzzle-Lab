@@ -59,7 +59,7 @@ export default function Circuit() {
             onClick={() => g.play(tiles.map((v, j) => (j === i ? turn(v) : v)))}
             className={`aspect-square rounded bg-zinc-800 ${on.has(i) ? "text-amber-400" : "text-zinc-500"}`}
           >
-            <svg viewBox="0 0 40 40" stroke="currentColor" strokeWidth="6" fill="currentColor">
+            <svg key={m} className="spin" viewBox="0 0 40 40" stroke="currentColor" strokeWidth="6" fill="currentColor">
               {["20 0", "40 20", "20 40", "0 20"].map(
                 (p, k) => m & (1 << k) && <path key={k} d={`M20 20L${p}`} />
               )}

@@ -36,7 +36,7 @@ export default function Ripple() {
             onClick={() => g.play(ripple(tiles, i))}
             className={`aspect-square rounded border border-zinc-400 text-xl ${COLORS[v]}`}
           >
-            {MARKS[v]}
+            <span key={v} className="pop inline-block">{MARKS[v]}</span>
           </button>
         ))}
       </div>
