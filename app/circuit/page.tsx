@@ -49,4 +49,25 @@ export default function Circuit() {
   const on = powered(tiles);
 
   return (
-    <Shell {...g} title="Circuit" help="Rotate the tiles to connect them all to the centre."></Shell>
+    <Shell {...g} title="Circuit" help="Rotate the tiles to connect them all to the centre.">
+      <div className="grid grid-cols-5 gap-1">
+        {tiles.map((m, i) => (
+          <button
+            key={i}
+            aria-label={`Tile ${i + 1}`}
+            disabled={g.won}
+            onClick={() => g.play(tiles.map((v, j) => (j === i ? turn(v) : v)))}
+            className={`aspect-square rounded bg-zinc-800 ${on.has(i) ? "text-amber-400" : "text-zinc-500"}`}
+          >
+            <svg viewBox="0 0 40 40" stroke="currentColor" strokeWidth="6" fill="currentColor">
+              {["20 0", "40 20", "20 40", "0 20"].map(
+                (p, k) => m & (1 << k) && <path key={k} d={`M20 20L${p}`} />
+              )}
+              {i === MID ? <rect x="12" y="12" width="16" height="16" /> : <circle cx="20" cy="20" r="3" />}
+            </svg>
+          </button>
+        ))}
+      </div>
+    </Shell>
+  );
+}
