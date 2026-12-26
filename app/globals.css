@@ -47,3 +47,53 @@ button:disabled { cursor: default; }
 .pop { animation: pop .25s ease-out; }
 @keyframes pop { from { transform: scale(.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .spin, .pop { animation: none; } }
+
+/* Tech theme for the whole site */
+:root {
+  --background: #09090b;
+  --foreground: #f4f4f5;
+  color-scheme: dark;
+}
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  background-image:
+    linear-gradient(#ffffff0a 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff0a 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+header {
+  border-bottom: 1px solid #3f3f46;
+  background: #09090bee;
+}
+h1, h2 { letter-spacing: 0.02em; }
+
+/* Puzzle and profile pages: framed panel */
+main.max-w-sm {
+  position: relative;
+  width: calc(100% - 1.5rem);
+  margin: 1.5rem auto;
+  border: 1px solid #3f3f46;
+  background: #000000b3;
+}
+main.max-w-sm::before,
+main.max-w-sm::after {
+  content: "";
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #a1a1aa;
+  pointer-events: none;
+}
+main.max-w-sm::before { top: -4px; left: -4px; border-right: 0; border-bottom: 0; }
+main.max-w-sm::after { bottom: -4px; right: -4px; border-left: 0; border-top: 0; }
+
+/* Puzzle boards */
+.board {
+  border: 1px solid #3f3f46;
+  padding: 8px;
+  background: #18181b80;
+}
+
+/* Square buttons and stat boxes */
+.rounded-full, .rounded-xl { border-radius: 4px; }

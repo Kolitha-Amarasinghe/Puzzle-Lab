@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ReactNode, useEffect, useState } from "react";
 import Leaderboard from "./leaderboard";
 import { getSupabase } from "./supabase";
@@ -63,10 +64,20 @@ export function useGame<T>(name: string, make: () => T, solved: (g: T) => boolea
 
 type ShellProps = ReturnType<typeof useGame<any>> & { title: string; help: string; children: ReactNode };
 
+const GAMES = ["circuit", "ripple", "balance", "thread"];
+const TIPS: Record<string, string> = {
+  circuit: "Start with the edges. A wire can never point outside the board.",
+  ripple: "Tapping the same tile three times changes nothing. Order doesn't matter either.",
+  balance: "Begin with the smallest and largest totals. They have the fewest options.",
+  thread: "Check corners first. Each has only two ways in or out.",
+};
+const BOX = "rounded border border-zinc-700 bg-black/70 p-4";
+
 export function Shell({ title, help, day, time, record, won, load, children }: ShellProps) {
   const [copied, setCopied] = useState(false);
-
   const [played, setPlayed] = useState(false);
+  const [left, setLeft] = useState("");
+  const id = title.toLowerCase();
 
   useEffect(() => {
     setPlayed(false);
@@ -76,10 +87,21 @@ export function Shell({ title, help, day, time, record, won, load, children }: S
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
       const { data } = await supabase.from("scores").select("seconds")
-        .eq("user_id", session.user.id).eq("game", title.toLowerCase()).eq("day", day);
+        .eq("user_id", session.user.id).eq("game", id).eq("day", day);
       setPlayed(!!data?.length);
     })();
-  }, [day, title]);
+  }, [day, id]);
+
+  // countdown to the next daily puzzle (00:00 UTC)
+  useEffect(() => {
+    const tick = () => {
+      const mins = Math.ceil((86400000 - (Date.now() % 86400000)) / 60000);
+      setLeft(`${Math.floor(mins / 60)}h ${mins % 60}m`);
+    };
+    tick();
+    const timer = setInterval(tick, 30000);
+    return () => clearInterval(timer);
+  }, []);
 
   const locked = day !== "" && !won && (record > 0 || played);
 
@@ -91,38 +113,66 @@ export function Shell({ title, help, day, time, record, won, load, children }: S
   }
 
   return (
-    <main className="mx-auto max-w-sm p-4 text-center">
-      <h1 className="text-3xl font-bold">{title}</h1>
-      <p className="text-sm text-zinc-500">{day ? `Daily puzzle · ${day}` : "Practice"}</p>
-      <div className="my-3 flex justify-between rounded-full border border-zinc-500/40 px-4 py-2 font-mono">
-        <span>⏱ {time.toFixed(1)} s</span>
-        <span>🏆 {record ? `${record.toFixed(1)} s` : "—"}</span>
-      </div>
-      {locked ? (
-        <p className="rounded-xl border border-amber-500 p-6">
-          ✅ You&apos;ve solved today&apos;s puzzle. Come back after 5:30 AM Sri Lanka time, or try Practice.
-        </p>
-        ) : (
-        <div className="board">{children}</div>
-      )}
-      {won && (
-        <div className="pop mt-4 rounded-xl border border-amber-500 p-4">
-          <p className="text-2xl font-bold">🎉 Solved!</p>
-          <p className="mb-3">Your time: {time.toFixed(1)} s</p>
-          <button className="rounded-full bg-amber-500 px-6 py-2 font-semibold text-black" onClick={share}>
-            {copied ? "Copied!" : "Share result"}
-          </button>
+    <div className="grid w-full items-start justify-center gap-4 lg:grid-cols-[15rem_24rem_15rem]">
+      <main className="mx-auto max-w-sm p-4 text-center lg:order-2">
+        <h1 className="text-3xl font-bold">{title}</h1>
+        <p className="text-sm text-zinc-500">{day ? `Daily puzzle · ${day}` : "Practice"}</p>
+        <div className="my-3 flex justify-between rounded border border-zinc-500/40 px-4 py-2 font-mono">
+          <span>⏱ {time.toFixed(1)} s</span>
+          <span>🏆 {record ? `${record.toFixed(1)} s` : "—"}</span>
         </div>
-      )}
-      <details className="my-4 text-left">
-        <summary className="cursor-pointer font-semibold">How to play</summary>
-        <p className="mt-2">{help}</p>
-      </details>
-      <button className="mr-2 rounded-full border px-4 py-2" onClick={() => load(new Date().toISOString().slice(0, 10))}>
-        Today&apos;s puzzle
-      </button>
-      <button className="rounded-full border px-4 py-2" onClick={() => load("")}>Practice</button>
-      <Leaderboard game={title.toLowerCase()} day={day} time={time} won={won} />
-    </main>
+        {locked ? (
+          <p className="rounded border border-amber-500 p-6">
+            ✅ You&apos;ve solved today&apos;s puzzle. Try Practice, or come back tomorrow.
+          </p>
+        ) : (
+          <div className="board">{children}</div>
+        )}
+        {won && (
+          <div className="pop my-4 rounded border border-amber-500 p-4">
+            <p className="text-2xl font-bold">🎉 Solved in {time.toFixed(1)} s</p>
+            <button className="mt-2 rounded bg-amber-500 px-6 py-2 font-semibold text-black" onClick={share}>
+              {copied ? "Copied!" : "Share result"}
+            </button>
+          </div>
+        )}
+        <div className="mt-4 flex justify-center gap-2">
+          <button className="rounded border px-4 py-2" onClick={() => load(today())}>
+            Today&apos;s puzzle
+          </button>
+          <button className="rounded border px-4 py-2" onClick={() => load("")}>Practice</button>
+        </div>
+      </main>
+
+      <aside className="mx-3 space-y-4 lg:order-1 lg:mx-0 lg:mt-6">
+        <div className={BOX}>
+          <h2 className="font-bold">How to play</h2>
+          <p className="mt-2 text-sm">{help}</p>
+        </div>
+        <div className={BOX}>
+          <h2 className="font-bold">💡 Tip</h2>
+          <p className="mt-2 text-sm">{TIPS[id]}</p>
+        </div>
+        <div className={BOX}>
+          <h2 className="font-bold">Next daily puzzle</h2>
+          <p className="mt-2 font-mono text-2xl">{left}</p>
+        </div>
+      </aside>
+
+      <aside className="mx-3 mb-6 space-y-4 lg:order-3 lg:mx-0 lg:mt-6">
+        <div className={`${BOX} text-center [&>section]:mt-0`}>
+          <Leaderboard game={id} day={day} time={time} won={won} />
+          {!day && <p className="text-sm">Practice solves aren&apos;t ranked.</p>}
+        </div>
+        <div className={BOX}>
+          <h2 className="font-bold">More puzzles</h2>
+          {GAMES.filter((g) => g !== id).map((g) => (
+            <Link key={g} href={`/${g}`} className="mt-2 block capitalize hover:text-amber-500">
+              {g} →
+            </Link>
+          ))}
+        </div>
+      </aside>
+    </div>
   );
 }
