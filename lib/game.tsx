@@ -77,11 +77,17 @@ export function Shell({ title, help, day, time, record, won, load, children }: S
   const [copied, setCopied] = useState(false);
   const [played, setPlayed] = useState(false);
   const [left, setLeft] = useState("");
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const id = title.toLowerCase();
 
   useEffect(() => {
+    const { data } = getSupabase().auth.onAuthStateChange((_event, session) => setSignedIn(!!session));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
     setPlayed(false);
-    if (!day) return;
+    if (!day || !signedIn) return;
     (async () => {
       const supabase = getSupabase();
       const { data: { session } } = await supabase.auth.getSession();
@@ -90,7 +96,7 @@ export function Shell({ title, help, day, time, record, won, load, children }: S
         .eq("user_id", session.user.id).eq("game", id).eq("day", day);
       setPlayed(!!data?.length);
     })();
-  }, [day, id]);
+  }, [day, id, signedIn]);
 
   // countdown to the next daily puzzle (00:00 UTC)
   useEffect(() => {
@@ -104,6 +110,12 @@ export function Shell({ title, help, day, time, record, won, load, children }: S
   }, []);
 
   const locked = day !== "" && !won && (record > 0 || played);
+
+  const signIn = () =>
+    getSupabase().auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.href },
+    });
 
   async function share() {
     const text = `${title} ${day || "practice"}: solved in ${time.toFixed(1)} s\n${location.href}`;
@@ -121,14 +133,23 @@ export function Shell({ title, help, day, time, record, won, load, children }: S
           <span>⏱ {time.toFixed(1)} s</span>
           <span>🏆 {record ? `${record.toFixed(1)} s` : "—"}</span>
         </div>
-        {locked ? (
+        {signedIn === null ? (
+          <p className="p-6">Loading…</p>
+        ) : !signedIn ? (
+          <div className="rounded border border-amber-500 p-6">
+            <p className="mb-3">🔒 Sign in to play this puzzle.</p>
+            <button className="rounded bg-amber-500 px-5 py-2 font-semibold text-black" onClick={signIn}>
+              Sign in with Google
+            </button>
+          </div>
+        ) : locked ? (
           <p className="rounded border border-amber-500 p-6">
             ✅ You&apos;ve solved today&apos;s puzzle. Try Practice, or come back tomorrow.
           </p>
         ) : (
           <div className="board">{children}</div>
         )}
-        {won && (
+        {signedIn && won && (
           <div className="pop my-4 rounded border border-amber-500 p-4">
             <p className="text-2xl font-bold">🎉 Solved in {time.toFixed(1)} s</p>
             <button className="mt-2 rounded bg-amber-500 px-6 py-2 font-semibold text-black" onClick={share}>
